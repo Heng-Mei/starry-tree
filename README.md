@@ -1,37 +1,31 @@
 # starry-tree
 
-用梵高《星月夜》（1889）的笔触和配色画出的一幅会动的油画，中央是一棵柏树式的圣诞树，构图是程序生成的。左右拖拽可以转动这棵树，转到某个角度时，树上的灯会连成两个字。
+一张可以走进雪谷的 3D 圣诞贺卡。开场时蓝金星屑卷起，松枝和灯带从下往上聚成圣诞树。树顶星亮起时，光波掠过雪地。山脊、松林、村庄和圣诞树共用一个透视镜头，环绕、平移和缩放都能看到远近视差。
 
 https://heng-mei.github.io/starry-tree/
+
+## 操作
+
+| 设备 | 旋转、俯仰 | 缩放 | 平移 |
+| --- | --- | --- | --- |
+| 触屏 | 单指拖动 | 双指捏合 | 双指拖动 |
+| 鼠标 | 左键拖动 | 滚轮 | 右键拖动 |
+| 键盘（聚焦画面后） | 方向键 | `+` / `-` | `Shift` + 方向键 |
+
+开场中拖动可以接管镜头。右上角可重放开场、播放《平安夜》、重置视角（`Home`）和切换全屏。系统设置为「减少动态效果」时直接展示完成的场景，暂停飘雪、流光和闪烁。
 
 ## 本地运行
 
 ```sh
 python3 -m http.server 8123   # http://localhost:8123
-npm test                      # 字形放置的 Node 测试
+npm test                      # 桌面和移动端取景测试
 ```
 
-无构建步骤。three.js r187 和 Bloom 用到的后处理模块放在 `vendor/`。
+使用支持 WebGL2 的浏览器。静态页面，无构建步骤。
 
-开发用的 URL 参数：
-- `?t=30`：跳过开场
-- `?yaw=140`：设置初始角度（度）
-- `?tier=0|1|2`：指定画质档
+## 素材
 
-重新烘焙 `assets/starry-map.png`：
-
-```sh
-uv run --with pillow --with numpy --with scipy python tools/bake-map.py starry.jpg
-```
-
-## 已知取舍
-
-- 只有树能转，天空是固定远景。
-- 天空流动是笔触沿解析流场方向往返漂移加淡入淡出，不是真正的流体。
-- 构图用固定种子生成，每次打开都一样。
-- 行书骨架靠手调。
-- 只支持 WebGL2。
-
-设计：`docs/superpowers/specs/2026-11-20-starry-tree-design.md`
-
-画作为公有领域，取色来源是维基共享资源的 Google Art Project 扫描图。three.js 采用 MIT 许可，见 `vendor/three.LICENSE`。
+- `assets/nocturne.webp`：程序绘制的星空球面贴图，8192 × 896。
+- `assets/yishuzi-art.png`：透明背景手书原图。
+- Great Vibes 和 Noto Serif SC 字体子集采用 SIL OFL 1.1，许可见 `assets/*.LICENSE`。
+- Three.js r187 和 OrbitControls 采用 MIT 许可，见 `vendor/three.LICENSE`。

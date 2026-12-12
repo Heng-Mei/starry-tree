@@ -3,22 +3,41 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="theme-color" content="#0d1426" />
-    <title>星夜</title>
-    <style>
-      html, body { margin: 0; height: 100%; background: #0d1426; overflow: hidden; overscroll-behavior: none; }
-      canvas {
-        position: fixed; inset: 0; width: 100vw; height: 100vh; height: 100dvh; display: block;
-        touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
-      }
-      canvas:active { cursor: grabbing; }
-      .vignette { position: fixed; inset: 0; pointer-events: none; box-shadow: inset 0 0 18vmin rgba(5, 8, 20, 0.55); }
-    </style>
+    <meta name="theme-color" content="#071731" />
+    <title>星夜圣诞 · 了凡</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%23ffcc48' d='M16 0 20 11 32 12 23 20 26 32 16 25 6 32 9 20 0 12 12 11Z'/%3E%3C/svg%3E" />
+    <link rel="preload" as="image" href="assets/nocturne.webp" crossorigin />
+    <link rel="stylesheet" href="style.css" />
     <script type="importmap">{ "imports": { "three": "./vendor/three.module.js", "three/addons/": "./vendor/addons/" } }</script>
   </head>
-  <body>
-    <canvas></canvas>
-    <div class="vignette"></div>
+  <body class="opening">
+    <canvas tabindex="0" aria-label="星夜中的圣诞树，方向键旋转，Shift 加方向键平移，加减键缩放，Home 复位"></canvas>
+    <header>
+      <h1 lang="en">Merry <br />Christmas</h1>
+      <div>
+        <p>圣诞快乐</p>
+        <img class="signature" src="assets/liaofan.webp" width="850" height="420" alt="了凡" />
+      </div>
+    </header>
+    <nav aria-label="场景控制">
+      <button id="replay" title="重放开场" aria-label="重放开场">
+        <svg viewBox="0 0 24 24"><path d="M9 4c0 5 2 8 7 8-5 0-7 3-7 8 0-5-2-8-7-8 5 0 7-3 7-8ZM18 2v6m-3-3h6m-2 10v6m-3-3h6"/></svg>
+      </button>
+      <button id="music" title="播放音乐" aria-label="播放音乐" aria-pressed="false">
+        <svg viewBox="0 0 24 24"><path d="M8 17V6l12-3v12M8 9l12-3"/><ellipse cx="5" cy="18" rx="3" ry="2.3"/><ellipse cx="17" cy="15.5" rx="3" ry="2.3"/></svg>
+      </button>
+      <button id="home" title="重置视角" aria-label="重置视角">
+        <svg viewBox="0 0 24 24"><path d="M4 10a8.3 8.3 0 1 1 1.5 7M4 4.5V10h5.5"/></svg>
+      </button>
+      <button id="full" title="全屏" aria-label="全屏">
+        <svg viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></svg>
+      </button>
+    </nav>
+    <footer>
+      <span><svg viewBox="0 0 24 24"><path d="M6 9C0 11 1 17 12 17c10 0 13-5 6-8M9 14l3 3-3 3"/><circle cx="12" cy="8" r="2"/></svg><span class="mouse">拖动旋转</span><span class="touch">单指旋转</span></span>
+      <span><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="6.5"/><path d="m15 15 5 5M7 10h6m-3-3v6"/></svg><span class="mouse">滚轮缩放</span><span class="touch">双指缩放</span></span>
+      <span><svg viewBox="0 0 24 24"><path d="M12 3v18M3 12h18M9 6l3-3 3 3m3 3 3 3-3 3m-3 3-3 3-3-3m-3-3-3-3 3-3"/></svg><span class="mouse">右键平移</span><span class="touch">双指平移</span></span>
+    </footer>
     <script type="module" src="js/main.js"></script>
   </body>
 </html>
