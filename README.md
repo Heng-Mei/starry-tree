@@ -1,6 +1,6 @@
 # starry-tree
 
-一张可以走进雪谷的 3D 圣诞贺卡。开场时蓝金星屑卷起，松枝和灯带从下往上聚成圣诞树。树顶星亮起时，光波掠过雪地。山脊、松林、村庄和圣诞树共用一个透视镜头，环绕、平移和缩放都能看到远近视差。
+一张可以走进雪谷的 3D 圣诞贺卡。蓝金笔触从雪地卷起，星光沿着笔锋游走，渐渐画出松绿的枝叶和金色灯带。树顶星亮起时，烟花绽放，光波掠过雪地。山脊、松林、村庄和圣诞树共用一个透视镜头，环绕、平移和缩放都能看到远近视差。
 
 https://heng-mei.github.io/starry-tree/
 
@@ -25,7 +25,7 @@ npm test                      # 桌面和移动端取景测试
 
 ## 素材
 
-- `assets/nocturne.webp`：程序绘制的星空球面贴图，8192 × 896。
-- `assets/yishuzi-art.png`：透明背景手书原图。
+- `assets/nocturne.webp`：程序绘制的星空球面贴图，8192 × 896。`assets/wind.webp` 控制云纹的流动方向。
+- `assets/yishuzi-art.png`：「了凡」手书原图。`assets/liaofan.webp` 是保留原笔迹的蓝金配色版。
 - Great Vibes 和 Noto Serif SC 字体子集采用 SIL OFL 1.1，许可见 `assets/*.LICENSE`。
 - Three.js r187 和 OrbitControls 采用 MIT 许可，见 `vendor/three.LICENSE`。

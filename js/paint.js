@@ -22,55 +22,69 @@ export const atmosphere = `
   }
 `;
 
+export const impasto = `
+  float bristles(vec3 pen) {
+    float x = pen.x, y = pen.y-.16*sin(x*2.+pen.z);
+    float hair = sin(y*17.+pen.z+x*2.);
+    if (abs(y) > .88-.55*x*x-.19*x+.085*hair) discard;
+    float ridge = .11*hair+.08*sin(y*29.+pen.z+3.*x);
+    return 1.+ridge+.22*x-.14*y;
+  }
+`;
+
 export function brush(scene) {
   const strokes = [];
-  function dab(p, along, across, color, arrival = 0) {
-    strokes.push(...p, ...along, ...across, ...color, arrival, random());
+  function dab(p, along, across, color, arrival = 0, rim = false) {
+    strokes.push(...p, ...along, ...across, ...color, arrival, random(), rim);
   }
   function finish() {
     const g = new T.InstancedBufferGeometry().copy(new T.PlaneGeometry(2, 2));
-    const buffer = new T.InstancedInterleavedBuffer(new Float32Array(strokes), 14);
+    const buffer = new T.InstancedInterleavedBuffer(new Float32Array(strokes), 15);
     for (const [i, name] of ['point', 'along', 'across', 'tint', 'timing'].entries()) {
-      g.setAttribute(name, new T.InterleavedBufferAttribute(buffer, i === 4 ? 2 : 3, 3 * i));
+      g.setAttribute(name, new T.InterleavedBufferAttribute(buffer, 3, 3 * i));
     }
     g.instanceCount = buffer.count;
     const material = new T.ShaderMaterial({
       uniforms: { time }, side: T.DoubleSide,
       vertexShader: `
         ${atmosphere}
-        attribute vec3 point, along, across, tint;
-        attribute vec2 timing;
+        attribute vec3 point, along, across, tint, timing;
         varying vec3 paint, pen;
         void main() {
           float seed = timing.y;
-          float travel = timing.x == 0. ? 0. : 1.-smoothstep(timing.x-1.95,timing.x,time);
-          vec3 p = point;
-          if (travel > 0.) {
-            float a = atan(point.x,point.z) + travel*(4.+4.*seed);
-            float r = length(point.xz) + travel*(4.+11.*seed);
-            p = vec3(r*sin(a),point.y+travel*(4.+6.*sin(a*2.+seed)),r*cos(a));
-          }
           vec2 q = position.xy;
+          float travel = timing.x == 0. ? 0. : 1.-smoothstep(timing.x-1.42,timing.x,time);
           float scale = 1.-smoothstep(.02,.82,travel);
           if (timing.x == 0.) {
             float depth = -(viewMatrix*vec4(point,1.)).z;
             scale *= smoothstep(5.,10.,depth)*clearance(point);
+          } else if (timing.z > 0.) {
+            float facing = abs(dot(normalize(across),normalize(cameraPosition-point)));
+            scale *= 1.-smoothstep(.13,.54,facing);
           }
           if (scale < .01) { gl_Position = vec4(2.,2.,2.,1.); return; }
-          p += scale*(along*q.x + across*q.y);
+          vec3 p = point;
+          vec3 stroke = along*q.x + across*q.y;
+          vec3 color = tint;
+          if (travel > 0.) {
+            float turn = travel*(3.8+.72*seed);
+            mat2 spin = mat2(cos(turn),-sin(turn),sin(turn),cos(turn));
+            p.xz = spin*(point.xz+normalize(point.xz)*travel*(3.6+seed));
+            p.y += travel*(.36+.98*sin(3.*turn+point.y));
+            stroke.xz = spin*stroke.xz;
+            color = mix(tint,tint.r > .6 ? vec3(1.,.76,.31) : vec3(.21,.58,.78),travel);
+          }
+          p += scale*stroke;
           pen = vec3(q,seed*59.);
-          paint = air(mix(tint,vec3(1.,.76,.31),travel),p);
+          paint = air(color,p);
           paint *= mix(.085,1.,smoothstep(.42,2.32,time));
           gl_Position = projectionMatrix*viewMatrix*vec4(p,1.);
         }`,
       fragmentShader: `
+        ${impasto}
         varying vec3 paint, pen;
         void main() {
-          float x = pen.x, y = pen.y-.16*sin(x*2.+pen.z);
-          float bristle = sin(y*17.+pen.z+x*2.);
-          if (abs(y) > .88-.55*x*x-.19*x+.085*bristle) discard;
-          float ridge = .11*bristle+.08*sin(y*29.+pen.z+3.*x);
-          gl_FragColor = vec4(paint*(1.+ridge+.22*x-.14*y),1.);
+          gl_FragColor = vec4(paint*bristles(pen),1.);
         }`,
     });
     const layer = new T.Mesh(g, material);

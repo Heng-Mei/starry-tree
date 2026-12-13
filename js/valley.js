@@ -47,14 +47,15 @@ function starlight(stream) {
       };
       const warm = band === 298 || band === 136;
       stream(curve, {
-        sky: true, count: 224, speed: warm ? 4.2 : 3.1, spread: 1.75,
-        color: warm ? 0xffca5e : 0x67c0ff, power: warm ? .88 : .72, width: .89,
+        sky: true, count: warm ? 18 : 77, speed: warm ? 2.38 : 1.55, spread: 1.34,
+        width: warm ? .22 : .34, opacity: warm ? .43 : .28,
+        colors: warm ? [0xb88e4c, 0xffde86] : [0x0e3574, 0x1f5899, 0x4287bb, 0x73b3c9],
       });
     }
   }
   for (const r of [74, 89, 113]) {
     stream(t => celestial(424 + r * cos(tau * t), 201 + r * sin(tau * t)), {
-      sky: true, count: 126, speed: 2.4, spread: .56, width: .86, color: 0xffdf7f, power: .72,
+      sky: true, count: 45, speed: 1.52, spread: .43, width: .32, colors: [0xeac167, 0xffec9f], opacity: .54,
     });
   }
 }
@@ -92,8 +93,8 @@ export function sky(scene, [painting, wind], stream) {
         vec3 base = textureGrad(painting,uv,dx,dy).rgb;
         vec3 paint = mix(a,b,.5+.5*cos(6.283185*phase));
         float stars = smoothstep(.37,.66,max(base.r,paint.r));
-        vec3 c = mix(base,paint,.68*(1.-stars));
-        c *= 1.+.09*sin(421.*longitude+height*48.+time*1.4)*smoothstep(.5,.9,c.r);
+        vec3 c = mix(base,paint,.86*(1.-stars));
+        c *= 1.+.045*sin(421.*longitude+height*48.+time*1.4)*smoothstep(.5,.9,c.r);
         c = mix(c,vec3(.021,.06,.16),smoothstep(.87,1.05,uv.y));
         c *= .13+.87*smoothstep(.05,2.1,time+height*.8);
         gl_FragColor = vec4(c,1.);
@@ -118,19 +119,25 @@ export function valley(scene, dab, glow, box) {
   }
   ctx.fillStyle = '#274e87';
   ctx.fillRect(-32, -32, 64, 64);
-  pool(0, 0, 16, '#87b6d9');
-  pool(0, 0, 5.6, '#f7ce70');
-  pool(0, 0, 3.8, '#082047');
   for (let i = 0; i < 700; i++) {
     const a = random() * tau, d = 5 + 34 * random();
     pool(sin(a) * d, cos(a) * d, 1 + random() * 4, i % 2 ? '#83b9dd6e' : '#0c29557d');
   }
+  const clearing = ctx.createRadialGradient(0, 0, 0, 0, 0, 17);
+  clearing.addColorStop(0, '#092638');
+  clearing.addColorStop(.14, '#1d4f52');
+  clearing.addColorStop(.23, '#427767');
+  clearing.addColorStop(.36, '#6da597ed');
+  clearing.addColorStop(.53, '#76a8bdab');
+  clearing.addColorStop(1, '#5485be00');
+  ctx.fillStyle = clearing;
+  ctx.fillRect(-17, -17, 34, 34);
   function pine(x, z, h) {
     const y = elevation(x, z);
     const a = random() * tau;
     const distant = hypot(x, z) > 28;
-    const ink = pigment(distant ? 0x183665 : 0x091e40);
-    const frost = pigment(distant ? 0x5180ae : 0x78accc);
+    const ink = pigment(distant ? 0x183665 : 0x0a2b3b);
+    const frost = pigment(distant ? 0x5180ae : 0x77aebe);
     const n = distant ? 14 : 42;
     dab(new T.Vector3(x, y + .43 * h, z), new T.Vector3(0, h * .57, 0), radial(a, 0, h * .075), ink);
     for (let j = 0; j < n; j++) {
@@ -202,14 +209,14 @@ export function valley(scene, dab, glow, box) {
   house(-14, -15, 1.44, true);
   for (let i = 0; i < 24; i++) {
     const angle = i * tau / 24;
-    pool(2.42 * sin(angle), 2.42 * cos(angle), 1.02, '#08172eaf');
+    pool(2.42 * sin(angle), 2.42 * cos(angle), 1.02, '#091d32a2');
   }
   for (let arm = 0; arm < 5; arm++) {
     for (let j = 0; j < 68; j++) {
       const r = 2.8 + j * .25;
       const a = arm * tau / 5 + .28 * sin(r * .67) + .076 * r;
       const x = r * sin(a), z = r * cos(a);
-      pool(x, z, .56 + random() * .6, '#fac85664');
+      pool(x, z, .56 + random() * .6, '#f4c56157');
       if (j % 3 === 0) glow(new T.Vector3(x, .11 + elevation(x, z), z), .26 + random() * .6, .84);
     }
   }
@@ -217,7 +224,7 @@ export function valley(scene, dab, glow, box) {
     const r = 36 * Math.sqrt(random()), a = random() * tau;
     const x = sin(a) * r, z = cos(a) * r;
     const angle = a + .35 * sin(r * 2 + 3 * a);
-    ctx.strokeStyle = random() > .57 ? '#bce1e84f' : '#122b5a40';
+    ctx.strokeStyle = random() > .57 ? '#bce1e84f' : r < 7.5 ? '#10344540' : '#122b5a40';
     ctx.lineWidth = .025 + random() * .13;
     ctx.beginPath();
     ctx.moveTo(x, z);
@@ -253,8 +260,9 @@ export function valley(scene, dab, glow, box) {
         float dawn = smoothstep(.4,2.6,time+.007*d);
         float wave = exp(-abs(d-(1.+(time-5.26)*16.))*.84)*step(5.26,time);
         snow = mix(vec3(.02,.046,.11),air(snow,p),dawn);
+        snow += vec3(.25,.14,.04)*exp(-d*d*.47)*(1.-smoothstep(.92,2.18,time));
         snow += vec3(.64,.38,.1)*wave;
-        snow += vec3(.25,.14,.035)*exp(-abs(d-3.18)*1.72)*(.81+.19*sin(time*2.+p.x))*dawn;
+        snow += vec3(.19,.13,.035)*exp(-abs(d-3.18)*1.72)*(.81+.19*sin(time*2.+p.x))*dawn;
         gl_FragColor = vec4(snow,1.);
       }`,
   })));

@@ -72,7 +72,7 @@ function bough(t, arm, edge) {
 }
 
 function branches(dab, stream) {
-  const blues = [0x071639, 0x0b244c, 0x0c3165, 0x0e4a75, 0x14607f, 0x308aa6, 0x80c4d6].map(pigment);
+  const pine = [0x091f37, 0x0b3038, 0x104337, 0x18543d, 0x276948, 0x468565, 0xa3cac3].map(pigment);
   for (let arm = 0; arm < 3; arm++) {
     for (let i = 0; i < 510; i++) {
       const t = random(), edge = 2 * random() - 1;
@@ -82,32 +82,33 @@ function branches(dab, stream) {
       const side = bough(t, arm, edge + 1).sub(p).setLength((.036 + .07 * random()) * (1 - .58 * t));
       dir.addScaledVector(side, 2.8 * (random() - .5));
       p.addScaledVector(side, 3.6 * (random() - .5));
-      const tint = blues[Math.floor((edge + 1) * 1.45 + 2.7 * random())];
+      const tint = pine[Math.floor((edge + 1) * 1.45 + 2.7 * random())];
       const birth = arrival(p.y) + random() * .32;
       dab(p, dir, side, tint, birth);
       if (i % 3 === 0) {
-        dab(p.addScaledVector(side, .86), dir, side.multiplyScalar(.26), blues[i % 2 ? 5 : 6], birth);
+        dab(p.addScaledVector(side, .86), dir, side.multiplyScalar(.26), pine[i % 2 ? 5 : 6], birth);
       }
     }
     for (const edge of [-1, 1]) {
       stream(t => bough(t, arm, edge * 1.18), {
-        count: 1520, speed: 2.17 + .34 * edge, spread: .3, width: .15,
-        color: edge < 0 ? 0x377bff : 0x67d9ff, power: 1.1,
+        count: 290, speed: 1.04 + .18 * edge, spread: .23, width: .108, opacity: .94,
+        colors: edge < 0 ? [0x0c283c, 0x0d383b, 0x124936, 0x19563f]
+          : [0x114334, 0x17583e, 0x256846, 0x397d56, 0x579170, 0x8cb7ac],
       });
     }
   }
 }
 
 function baubles(dab, glow, ball) {
-  for (let row = 0; row < 7; row++) {
+  for (let row = 0; row < 11; row++) {
     for (let i = 0; i < 3; i++) {
-      const p = bough((row + .12 + random() * .8) / 8, i, 1);
+      const p = bough((row + .34 + random() * .48) / 12, i, 1);
       const a = Math.atan2(p.x, p.z);
-      const s = (.086 + random() * .096) * (1.08 - row * .043);
-      p.y -= s;
+      const s = (.128 + random() * .084) * (1.04 - row * .042);
+      p.add(radial(a, -s, s * .72));
       const birth = arrival(p.y) + .37;
-      const gold = (row + i) % 3 === 0;
-      ball(p, s, gold ? 0xe8a735 : 0xb73634, birth);
+      const gold = (row + i) % 4 === 0;
+      ball(p, s, gold ? 0xe8a735 : 0xc62b2d, birth);
       ball(p.clone().add(new T.Vector3(0, s, 0)), s * .21, 0xf5d476, birth);
       for (let j = 0; j < 18; j++) {
         const b = j * tau / 18;
@@ -119,13 +120,13 @@ function baubles(dab, glow, ball) {
         const c = Math.cos(b) > 0 ? (gold ? 0xffeb9e : 0xff9d50) : (gold ? 0xb57626 : 0x882840);
         dab(center, along, side, pigment(c), birth);
       }
-      glow(p.clone().add(radial(a, s * .48, s * .92)), s * 2.32, gold ? .92 : .64);
+      glow(p.clone().add(radial(a, s * .48, s * .92)), s * 1.85, gold ? .5 : .32);
     }
   }
 }
 
 function constellations(dab, glow, stream) {
-  const lights = 28;
+  const lights = 19;
   function strand(t, lane = 0) {
     const a = t * tau * 4.76 - 1.36;
     const arc = Math.sin(t * lights * Math.PI) * (1 - .62 * t);
@@ -135,8 +136,8 @@ function constellations(dab, glow, stream) {
   for (let i = 1; i < lights; i++) {
     const center = strand(i / lights);
     const a = Math.atan2(center.x, center.z);
-    const s = .16 + random() * .106;
-    glow(center, 1.25 + random() * .57, .91);
+    const s = .112 + random() * .084;
+    glow(center, .86 + random() * .44, .67);
     const orbit = t => {
       const b = tau * t, r = s * (.53 + t * .68);
       return radial(a + 1.57, Math.cos(b) * r, Math.sin(b) * r).add(center);
@@ -147,12 +148,12 @@ function constellations(dab, glow, stream) {
       const side = radial(a + 1.57, Math.cos(b), Math.sin(b)).multiplyScalar(s * .059);
       dab(orbit(j / 16), tangent, side, pigment(j % 3 ? 0xffc739 : 0xffefa5), arrival(center.y) + .33);
     }
-    stream(orbit, { count: 49, speed: .59, spread: .064, color: 0xffcc51, width: .096, power: .76 });
+    stream(orbit, { count: 14, speed: .27, spread: .04, colors: [0xe9aa39, 0xffe69c], width: .023, opacity: .86 });
   }
-  for (const lane of [-1, 0, 1]) {
+  for (const lane of [-1, 1]) {
     stream(t => strand(t, lane), {
-      count: lane ? 990 : 1950, speed: 2.2 + .41 * lane, spread: lane ? .085 : .21,
-      color: lane === 1 ? 0xffdf77 : 0xffa918, width: lane ? .079 : .12, power: lane ? .71 : .9,
+      count: 340, speed: 1.36 + .27 * lane, spread: .065, width: .043, opacity: .87,
+      colors: [0xad7130, 0xe2a238, 0xf1c154, 0xffdf80],
     });
   }
   for (let i = 0; i < 3; i++) {
@@ -162,14 +163,16 @@ function constellations(dab, glow, stream) {
       const r = radius(y) * (.27 + .27 * (1 - t) ** 10 + .2 * Math.cos(2 * a + 3 * t));
       return radial(a, y, r + .06);
     }, {
-      count: 1120, speed: 1.82, spin: -.4, spread: .23, color: i ? 0xffae22 : 0xffdc65, width: .123, power: .96,
+      count: 310, speed: .83, spin: -.25, spread: .27, width: .132, opacity: .94,
+      colors: i ? [0x092635, 0x0a353a, 0x164939, 0x205d42, 0x3d7352]
+        : [0x184639, 0x39694b, 0x769266, 0xb69445, 0xe5bc60],
     });
   }
-  for (let i = 0; i < 186; i++) {
+  for (let i = 0; i < 78; i++) {
     const h = 1.02 + 6.92 * (1 - Math.sqrt(random()));
     const a = random() * tau;
     const p = radial(a, h, radius(h) + random() * .4 - .18);
-    glow(p, .21 + random() * .56, .79);
+    glow(p, .21 + random() * .41, .45);
     dab(p, radial(a + 1.57, .024, .052), radial(a, .033, .022), pigment(0xffdd70), arrival(h));
   }
 }
@@ -197,14 +200,16 @@ function crown(scene, dab, glow) {
   const star = new T.Mesh(geometry, new T.MeshBasicMaterial({ side: T.DoubleSide, vertexColors: true }));
   star.position.copy(center);
   scene.add(star);
-  glow(center, 4.5, .97, true);
-  for (let i = 0; i < 380; i++) {
-    const a = i * 2.4, r = .57 + random() ** 2 * .51;
-    const p = new T.Vector3(r * Math.sin(a), 8.54 + r * Math.cos(a), (random() - .5) * .22);
-    const dir = new T.Vector3(Math.cos(a), -Math.sin(a), 0).multiplyScalar(.036 + random() * .096);
-    const side = new T.Vector3(Math.sin(a), Math.cos(a), .35).multiplyScalar(.008 + random() * .015);
-    const color = pigment(i % 3 ? 0xffda54 : 0xc6e4eb).multiplyScalar(1.45 - r);
-    dab(p, dir, side, color, 5.08 + random() * .35);
+  glow(center, 4.1, .64, true);
+  const count = 1260, goldenAngle = Math.PI * (3 - Math.sqrt(5));
+  for (let i = 0; i < count; i++) {
+    const a = i * goldenAngle, y = 1 - 2 * (i + .5) / count;
+    const n = radial(a, y, Math.sqrt(1 - y * y));
+    const r = .656 + random() ** 2 * .4;
+    const p = center.clone().addScaledVector(n, r);
+    const dir = radial(a + Math.PI / 2, 0, .06 + random() * .105).applyAxisAngle(n, random() * tau);
+    const color = pigment(i % 4 ? 0xffda54 : 0xc6e4eb).multiplyScalar(1.55 - r);
+    dab(p, dir, n.multiplyScalar(.009 + random() * .014), color, 5.08 + random() * .35, true);
   }
   return star;
 }
@@ -216,7 +221,7 @@ export function tree(scene, dab, glow, { box, ball }, stream) {
   for (let i = 0; i < 10; i++) {
     const a = i * tau / 10, size = .39 + random() * .39;
     const p = radial(a, size * .41, 1.98 + random() * .78);
-    const paper = [0xb6392d, 0x1e6061, 0xb07c37][i % 3];
+    const paper = [0xbb2623, 0x20653e, 0xb07c37][i % 3];
     const ribbon = i % 3 === 2 ? 0xad3324 : 0xeaba51;
     box(p, a, [1, .82, 1], size, paper, 0, 1.79);
     box(p, a, [.15, .86, 1.02], size, ribbon, 0, 1.82);
