@@ -35,6 +35,19 @@ body::after {
 body::before, body::after, header, footer { pointer-events: none; }
 body::before, header, footer, nav { position: fixed; z-index: 1; }
 body::before, header, footer { transition: opacity .65s; }
+.compare { display: none; }
+[data-edition] body:not(.exploring, .opening) .compare {
+  display: block;
+  position: fixed;
+  z-index: 1;
+  top: var(--top);
+  left: max(var(--edge), env(safe-area-inset-left));
+  color: #ffedbb;
+  text-decoration: none;
+  font: 14px/44px "Songti SC", serif;
+  text-shadow: 0 1px 5px #031537, 0 0 12px #031537;
+}
+.compare:hover { text-decoration: underline; }
 body::before, :is(.opening, .exploring) :is(header, footer) { opacity: 0; }
 .exploring:not(.opening)::before { opacity: 1; }
 header {
@@ -146,6 +159,7 @@ body::before {
   .mouse { display: none; }
 }
 @media (max-aspect-ratio: 11/10) {
+  [data-edition] body:not(.exploring, .opening) .compare { top: max(8px, env(safe-area-inset-top)); }
   nav { gap: 6px; top: max(10px, env(safe-area-inset-top)); right: 12px; }
   button { width: 40px; height: 40px; }
   header {

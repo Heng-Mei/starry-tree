@@ -4,7 +4,7 @@ import { atmosphere, pigment, radial, random, tau, time } from './paint.js';
 const radius = y => 3.02 * (1 - y / 8.35) ** .86;
 const arrival = y => 1.48 + y * .433;
 
-export function solids(scene) {
+export function solids(scene, wake) {
   const parts = [], jewels = [];
   const material = new T.ShaderMaterial({
     uniforms: { time },
@@ -13,13 +13,19 @@ export function solids(scene) {
       varying vec3 tint, n, p, local;
       ${atmosphere}
       void main() {
-        float growth = smoothstep(birth-.29,birth+.12,time);
+        float growth = ${wake ? 'birth<1. ? 1. : ' : ''}smoothstep(birth-.29,birth+.12,time);
         vec3 center = instanceMatrix[3].xyz;
         if (length(center.xz)>12.) growth *= smoothstep(6.,11.,-(viewMatrix*vec4(center,1.)).z)*clearance(center);
         vec3 offset = mat3(instanceMatrix)*position;
         n = normalize(mat3(instanceMatrix)*normal);
         p = center+growth*offset;
         tint = instanceColor;
+        ${wake ? `
+          if (birth < 1.) {
+            float age = time-(${wake});
+            tint *= .12+.88*smoothstep(-.12,.21,age);
+            tint += vec3(.37,.21,.084)*exp(-abs(age)*8.);
+          }` : ''}
         local = position;
         gl_Position = projectionMatrix*viewMatrix*vec4(p,1.);
       }`,
@@ -37,7 +43,7 @@ export function solids(scene) {
         c += .17*edge*vec3(.42,.63,.91);
         if (tint.r>.91) c += tint*(.24+.09*stroke);
         c += vec3(.39,.31,.14)*smoothstep(.81,.97,sun+.08*stroke);
-        gl_FragColor = vec4(air(c,p)*smoothstep(.05,1.68,time),1.);
+        gl_FragColor = vec4(air(c,p)${wake ? '' : '*smoothstep(.05,1.68,time)'},1.);
       }`,
   });
   function box(p, a, dims, scale, color, roll = 0, birth = .85) {
@@ -177,18 +183,18 @@ function constellations(dab, glow, stream) {
   }
 }
 
-function crown(scene, dab, glow) {
+export function crown(scene, dab, glow, points = 5) {
   const center = new T.Vector3(0, 8.54, 0);
   const vertices = [], colors = [];
-  const corners = Array.from({ length: 10 }, (_, i) => {
-    const a = i * tau / 10, r = i % 2 ? .262 : .605;
+  const corners = Array.from({ length: points * 2 }, (_, i) => {
+    const a = i * tau / (points * 2), r = i % 2 ? .262 : .605;
     return [r * Math.sin(a), r * Math.cos(a), 0];
   });
   for (const turn of [false, true]) {
     const plane = turn ? corners.map(([x, y]) => [0, y, x]) : corners;
-    for (let i = 0; i < 10; i++) {
+    for (let i = 0; i < plane.length; i++) {
       for (const z of [.18, -.18]) {
-        vertices.push(...plane[i], ...plane[(i + 1) % 10], ...(turn ? [z, 0, 0] : [0, 0, z]));
+        vertices.push(...plane[i], ...plane[(i + 1) % plane.length], ...(turn ? [z, 0, 0] : [0, 0, z]));
         const face = pigment(i % 2 ? 0xf4ae28 : 0xffe887);
         colors.push(...face, ...face, 1, 1, .88);
       }
@@ -214,22 +220,26 @@ function crown(scene, dab, glow) {
   return star;
 }
 
-export function tree(scene, dab, glow, { box, ball }, stream) {
-  branches(dab, stream);
-  baubles(dab, glow, ball);
-  constellations(dab, glow, stream);
+export function gifts(box, birth = 1.79) {
   for (let i = 0; i < 10; i++) {
     const a = i * tau / 10, size = .39 + random() * .39;
     const p = radial(a, size * .41, 1.98 + random() * .78);
     const paper = [0xbb2623, 0x20653e, 0xb07c37][i % 3];
     const ribbon = i % 3 === 2 ? 0xad3324 : 0xeaba51;
-    box(p, a, [1, .82, 1], size, paper, 0, 1.79);
-    box(p, a, [.15, .86, 1.02], size, ribbon, 0, 1.82);
-    box(p, a, [1.02, .86, .15], size, ribbon, 0, 1.82);
+    box(p, a, [1, .82, 1], size, paper, 0, birth);
+    box(p, a, [.15, .86, 1.02], size, ribbon, 0, birth + .03);
+    box(p, a, [1.02, .86, .15], size, ribbon, 0, birth + .03);
     for (const side of [-1, 1]) {
       const q = p.clone().add(radial(a + 1.57, size * .49, side * .15 * size));
-      box(q, a, [.38, .09, .17], size, ribbon, side * .46, 1.86);
+      box(q, a, [.38, .09, .17], size, ribbon, side * .46, birth + .07);
     }
   }
+}
+
+export function tree(scene, dab, glow, { box, ball }, stream) {
+  branches(dab, stream);
+  baubles(dab, glow, ball);
+  constellations(dab, glow, stream);
+  gifts(box);
   return crown(scene, dab, glow);
 }

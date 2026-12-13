@@ -33,7 +33,16 @@ export const impasto = `
   }
 `;
 
-export function brush(scene) {
+const spiral = `
+  float turn = travel*(3.8+.72*seed);
+  mat2 spin = mat2(cos(turn),-sin(turn),sin(turn),cos(turn));
+  p.xz = spin*(point.xz+normalize(point.xz)*travel*(3.6+seed));
+  p.y += travel*(.36+.98*sin(3.*turn+point.y));
+  stroke.xz = spin*stroke.xz;
+  color = mix(tint,tint.r > .6 ? vec3(1.,.76,.31) : vec3(.21,.58,.78),travel);
+`;
+
+export function brush(scene, flight = spiral, wake) {
   const strokes = [];
   function dab(p, along, across, color, arrival = 0, rim = false) {
     strokes.push(...p, ...along, ...across, ...color, arrival, random(), rim);
@@ -68,17 +77,17 @@ export function brush(scene) {
           vec3 stroke = along*q.x + across*q.y;
           vec3 color = tint;
           if (travel > 0.) {
-            float turn = travel*(3.8+.72*seed);
-            mat2 spin = mat2(cos(turn),-sin(turn),sin(turn),cos(turn));
-            p.xz = spin*(point.xz+normalize(point.xz)*travel*(3.6+seed));
-            p.y += travel*(.36+.98*sin(3.*turn+point.y));
-            stroke.xz = spin*stroke.xz;
-            color = mix(tint,tint.r > .6 ? vec3(1.,.76,.31) : vec3(.21,.58,.78),travel);
+            ${flight}
           }
           p += scale*stroke;
           pen = vec3(q,seed*59.);
           paint = air(color,p);
-          paint *= mix(.085,1.,smoothstep(.42,2.32,time));
+          ${wake ? `
+            if (timing.x == 0.) {
+              float age = time-(${wake});
+              paint *= .34+.66*smoothstep(-.18,.35,age);
+              paint += vec3(.22,.15,.075)*exp(-abs(age)*8.);
+            }` : 'paint *= mix(.085,1.,smoothstep(.42,2.32,time));'}
           gl_Position = projectionMatrix*viewMatrix*vec4(p,1.);
         }`,
       fragmentShader: `

@@ -97,8 +97,7 @@ function formation(scene) {
   return mesh;
 }
 
-export function illumination(scene, sparks) {
-  const opening = formation(scene);
+export function illumination(scene, sparks, { opening = formation(scene), descending = false, embers = false, wake } = {}) {
   const geometry = new T.InstancedBufferGeometry().copy(new T.PlaneGeometry(2, 2));
   const data = [];
   // source: position + diameter; light: energy + phase + kind.
@@ -136,8 +135,8 @@ export function illumination(scene, sparks) {
         float sweep = mod(time-6.,13.)/9.;
         if (kind == 0.) {
           float r = length(p.xz);
-          float wake = r > 4. ? 1.+seed*.85 : 1.58+.433*p.y+seed*.52;
-          level *= smoothstep(wake-.12,wake+.22,time);
+          float birth = r > 4. ? ${wake || '1.+seed*.85'} : ${descending ? '4.88-.456*p.y' : '1.58+.433*p.y'}+seed*.52;
+          level *= smoothstep(birth-.12,birth+.22,time);
           level *= .76+.68*exp(-abs(p.y-8.*sweep)*3.);
           if (r > 8.) {
             size *= 2.1;
@@ -173,7 +172,7 @@ export function illumination(scene, sparks) {
           p = vec3(r*cos(b)*sin(a),8.54+r*sin(b)-8.*t*t,r*cos(b)*cos(a));
           level = smoothstep(.035,.34,age)*(1.-smoothstep(.27,1.,t))*(.77+.45*pulse);
           size *= 1.+.96*smoothstep(.9,3.9,r);
-          color = mix(vec3(1.,.66,.12),vec3(.29,.69,1.),step(.68,seed));
+          color = mix(vec3(1.,.66,.12),${embers ? 'vec3(1.,.18,.07)' : 'vec3(.29,.69,1.)'},step(.68,seed));
         }
         if (level < .012) { gl_Position=vec4(2.,2.,2.,1.); return; }
         vec4 view = modelViewMatrix*vec4(p,1.);

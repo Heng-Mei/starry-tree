@@ -13,6 +13,23 @@ const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 const full = document.querySelector('#full');
 const home = document.querySelector('#home');
 
+async function painting(scene) {
+  const loader = new T.TextureLoader();
+  const skyMaps = Promise.all(['nocturne', 'wind'].map(name => loader.loadAsync(`assets/${name}.webp`)));
+  const sparks = [];
+  const glow = (...args) => sparks.push(args);
+  const strokes = brush(scene);
+  const flow = currents(scene);
+  const objects = solids(scene);
+  valley(scene, strokes.dab, glow, objects.box);
+  const star = tree(scene, strokes.dab, glow, objects, flow.stream);
+  strokes.finish();
+  objects.finish();
+  sky(scene, await skyMaps, flow.stream);
+  flow.finish();
+  return { star, light: illumination(scene, sparks) };
+}
+
 async function main() {
   const renderer = new T.WebGLRenderer({ canvas });
   const scene = new T.Scene();
@@ -25,21 +42,10 @@ async function main() {
   controls.cursor.set(0, 4.35, 0);
   controls.maxTargetRadius = 4.05;
 
-  const loader = new T.TextureLoader();
-  const skyMaps = Promise.all(['nocturne', 'wind'].map(name => loader.loadAsync(`assets/${name}.webp`)));
+  const theme = { A: 'vortex', B: 'aurora', C: 'moon' }[document.documentElement.dataset.edition];
+  const edition = theme ? await import('../studies/scene.js') : { painting, frameCamera, flyIn };
   T.MathUtils.seededRandom(2412);
-  const sparks = [];
-  const glow = (...args) => sparks.push(args);
-  const strokes = brush(scene);
-  const flow = currents(scene);
-  const objects = solids(scene);
-  valley(scene, strokes.dab, glow, objects.box);
-  const star = tree(scene, strokes.dab, glow, objects, flow.stream);
-  strokes.finish();
-  objects.finish();
-  sky(scene, await skyMaps, flow.stream);
-  flow.finish();
-  const light = illumination(scene, sparks);
+  const { star, light, reflect } = await edition.painting(scene, theme);
   const render = varnish(renderer, scene, camera);
 
   let view, dirty = true, start = 0, flying = !reduced.matches;
@@ -60,7 +66,7 @@ async function main() {
     const budget = Math.sqrt(3840 * 2160 / (w * h));
     renderer.setPixelRatio(Math.min(Math.max(2, devicePixelRatio), budget));
     renderer.setSize(w, h, false);
-    view = frameCamera(camera, w, h);
+    view = edition.frameCamera(camera, w, h, theme);
     controls.maxDistance = view.distance * 1.52;
     if (!document.body.classList.contains('exploring')) reset(flying);
     dirty = true;
@@ -118,7 +124,7 @@ async function main() {
     time.value = t;
     document.body.classList.toggle('opening', t < 5.72);
     if (flying) {
-      flyIn(camera, controls.target, view, t);
+      edition.flyIn(camera, controls.target, view, t);
       if (t >= 5.85) flying = false;
     } else {
       const clearance = (controls.target.y - .22) / controls.getDistance();
@@ -128,6 +134,7 @@ async function main() {
     lens(camera, controls.getDistance() / view.distance);
     star.scale.setScalar(T.MathUtils.smoothstep(t, 4.94, 5.32));
     light();
+    reflect?.(renderer, camera);
     render();
     dirty = false;
   }

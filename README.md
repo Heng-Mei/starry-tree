@@ -2,7 +2,12 @@
 
 一张可以走进雪谷的 3D 圣诞贺卡。蓝金笔触从雪地卷起，星光沿着笔锋游走，渐渐画出松绿的枝叶和金色灯带。树顶星亮起时，烟花绽放，光波掠过雪地。山脊、松林、村庄和圣诞树共用一个透视镜头，环绕、平移和缩放都能看到远近视差。
 
-https://heng-mei.github.io/starry-tree/
+- [原版 · 星夜圣诞](https://heng-mei.github.io/starry-tree/)：蓝金笔触从雪地卷起，汇成圣诞树。
+- [A · 星涡雪谷](https://heng-mei.github.io/starry-tree/A/)：金色星点在雪地旋开，镜头从俯瞰转向仰拍，流光穿过松枝。
+- [B · 极光冰湖](https://heng-mei.github.io/starry-tree/B/)：星光落入湖面，涟漪映出极光，冰枝从树尖向下展开。
+- [C · 金月灯城](https://heng-mei.github.io/starry-tree/C/)：镜头掠过升起的灯笼，窗灯依次亮起，金线沿红缎勾出树形。
+
+[同步对比 A、B、C](https://heng-mei.github.io/starry-tree/studies/) 可以暂停、拖动开场进度，点击画面进入对应的 3D 场景。
 
 ## 操作
 
@@ -21,7 +26,7 @@ python3 -m http.server 8123   # http://localhost:8123
 npm test                      # 桌面和移动端取景测试
 ```
 
-使用支持 WebGL2 的浏览器。静态页面，无构建步骤。
+使用支持 WebGL2 的浏览器打开 `/`、`/A/`、`/B/`、`/C/` 或 `/studies/`。三个子目录的 `index.html` 都链接到根目录的同一份页面，无需构建。
 
 ## 素材
 

@@ -4,7 +4,7 @@ import { impasto, pigment, random, time } from './paint.js';
 const samples = 512;
 
 // One texture row per path. Equal arc lengths keep the current moving through the tight turns.
-export function currents(scene) {
+export function currents(scene, descending = false) {
   const rows = [], strokes = [];
   function stream(curve, { count, speed, width, spread, colors, opacity, sky = false, spin = 0 }) {
     const path = new T.Curve();
@@ -24,6 +24,7 @@ export function currents(scene) {
         (2 * random() - 1) * spread, (random() - .5) * spread, size, reach / length,
         ...hue, sky ? -opacity : opacity);
     }
+    return row;
   }
 
   function finish() {
@@ -60,7 +61,7 @@ export function currents(scene) {
             tangent.xz = rotation*tangent.xz;
           }
           bool sky = hue.w < 0.;
-          float birth = sky ? .6 : 1.39+.44*p.y;
+          float birth = sky ? .6 : ${descending ? '4.88-.456*p.y' : '1.39+.44*p.y'};
           float fade = smoothstep(birth,birth+.63,time)*smoothstep(0.,.04,min(center,1.-center));
           vec3 outward = sky ? p : vec3(p.x,.25*length(p.xz),p.z);
           vec3 across = normalize(cross(tangent,outward));
@@ -85,6 +86,7 @@ export function currents(scene) {
     const mesh = new T.Mesh(g, material);
     mesh.frustumCulled = false;
     scene.add(mesh);
+    return paths;
   }
   return { stream, finish };
 }
