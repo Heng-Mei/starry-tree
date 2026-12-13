@@ -32,10 +32,11 @@ body::after {
   content: "";
   background: radial-gradient(ellipse, transparent 52%, #02081e54), linear-gradient(transparent 83%, #031027a6);
 }
-body::after, header, footer { pointer-events: none; }
-header, footer, nav { position: fixed; z-index: 1; }
-header, footer { transition: opacity .65s; }
-.opening header, .opening footer, .exploring footer { opacity: 0; }
+body::before, body::after, header, footer { pointer-events: none; }
+body::before, header, footer, nav { position: fixed; z-index: 1; }
+body::before, header, footer { transition: opacity .65s; }
+body::before, :is(.opening, .exploring) :is(header, footer) { opacity: 0; }
+.exploring:not(.opening)::before { opacity: 1; }
 header {
   top: 27%;
   left: 19.5%;
@@ -131,14 +132,15 @@ footer svg { width: 1.4em; }
   transform: rotate(-5deg);
   filter: drop-shadow(0 2px 4px #031537);
 }
-.exploring header {
+body::before {
+  content: "";
   top: var(--top);
   left: max(var(--edge), env(safe-area-inset-left));
-  transform: none;
+  width: clamp(80px, 12vmin, 128px);
+  aspect-ratio: 850 / 420;
+  background: url("assets/liaofan.webp") center / contain no-repeat;
+  transform: rotate(-5deg);
 }
-.exploring header :is(h1, p) { display: none; }
-.exploring header div { margin: 0; }
-.exploring .signature { width: clamp(80px, 12vmin, 128px); }
 @media (pointer: coarse) {
   .touch { display: inline; }
   .mouse { display: none; }
@@ -167,5 +169,5 @@ footer svg { width: 1.4em; }
   button { width: 36px; height: 36px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  header, footer, .signature, button { transition: none; }
+  body::before, header, footer, button { transition: none; }
 }

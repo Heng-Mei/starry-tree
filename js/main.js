@@ -44,7 +44,7 @@ async function main() {
 
   let view, dirty = true, start = 0, flying = !reduced.matches;
   let replaying = false;
-  function reset() {
+  function reset(fly = false) {
     controls.enableDamping = false;
     controls.maxPolarAngle = Math.PI;
     controls.update();
@@ -52,6 +52,7 @@ async function main() {
     camera.position.copy(view.position);
     controls.update();
     controls.enableDamping = !reduced.matches;
+    flying = fly;
     document.body.classList.remove('exploring');
   }
   function resize() {
@@ -60,32 +61,31 @@ async function main() {
     renderer.setSize(w, h, false);
     view = frameCamera(camera, w, h);
     controls.maxDistance = view.distance * 1.52;
-    if (!document.body.classList.contains('exploring')) reset();
+    if (!document.body.classList.contains('exploring')) reset(flying);
     dirty = true;
   }
   resize();
   new ResizeObserver(resize).observe(canvas);
-  function skip() {
-    flying = false;
+  home.onclick = () => {
     replaying = false;
     if (time.value < 8.5) start = performance.now() - 9400;
     document.body.classList.remove('opening');
     dirty = true;
-  }
-  home.onclick = () => { skip(); reset(); };
-  document.querySelector('#replay').onclick = () => {
     reset();
-    flying = replaying = dirty = true;
+  };
+  document.querySelector('#replay').onclick = () => {
+    reset(true);
+    replaying = dirty = true;
     start = 0;
   };
-  controls.addEventListener('start', skip);
   controls.addEventListener('change', () => {
+    flying = false;
     dirty = true;
     document.body.classList.add('exploring');
   });
   reduced.onchange = () => {
-    controls.enableDamping = !reduced.matches;
-    skip();
+    replaying = false;
+    dirty = true;
     start = performance.now() - 9400;
     reset();
   };
@@ -100,7 +100,6 @@ async function main() {
     } else if (event.key === '+' || event.key === '=') controls.dollyIn(.9);
     else if (event.key === '-') controls.dollyOut(.9);
     else return;
-    skip();
     event.preventDefault();
   });
   if (!document.fullscreenEnabled) full.remove();
