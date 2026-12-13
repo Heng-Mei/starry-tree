@@ -236,6 +236,7 @@ export function valley(scene, dab, glow, box) {
   for (let i = 0; i < points.count; i++) points.setY(i, elevation(points.getX(i), points.getZ(i)));
   geometry.computeVertexNormals();
   const map = new T.CanvasTexture(canvas);
+  map.anisotropy = 4;
   map.wrapS = map.wrapT = T.MirroredRepeatWrapping;
   scene.add(new T.Mesh(geometry, new T.ShaderMaterial({
     uniforms: { time, surface: { value: map } },

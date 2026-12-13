@@ -25,9 +25,10 @@ export const atmosphere = `
 export const impasto = `
   float bristles(vec3 pen) {
     float x = pen.x, y = pen.y-.16*sin(x*2.+pen.z);
-    float hair = sin(y*17.+pen.z+x*2.);
+    float fiber = 1.-smoothstep(.075,.24,fwidth(y));
+    float hair = sin(y*17.+pen.z+x*2.)*fiber;
     if (abs(y) > .88-.55*x*x-.19*x+.085*hair) discard;
-    float ridge = .11*hair+.08*sin(y*29.+pen.z+3.*x);
+    float ridge = .11*hair+.08*fiber*fiber*sin(y*29.+pen.z+3.*x);
     return 1.+ridge+.22*x-.14*y;
   }
 `;
@@ -115,19 +116,18 @@ export function varnish(renderer, scene, camera) {
         return fract((q.x+q.y)*q.z);
       }
       void main() {
-        vec2 px = 1./size;
-        vec2 p = vUv*size;
+        vec2 p = gl_FragCoord.xy;
         float grain = hash(floor(p))-.5;
         float tooth = hash(floor(p/vec2(4.,1.7)+sin(p.yx*.09)))-.5;
-        vec2 uv = vUv + px*(.4*grain+1.16*tooth);
-        vec3 base = textureLod(image,uv,0.).rgb;
-        vec3 near = textureLod(image,uv,1.35).rgb;
-        vec3 halo = textureLod(image,uv,3.6).rgb;
-        vec3 light = textureLod(image,uv,5.45).rgb;
-        vec3 c = mix(base,near,.26);
+        float radius = log2(max(1.,min(size.x,size.y)/1440.));
+        vec3 base = texelFetch(image,ivec2(p),0).rgb;
+        vec3 near = textureLod(image,vUv,1.35).rgb;
+        vec3 halo = textureLod(image,vUv,3.6+radius).rgb;
+        vec3 light = textureLod(image,vUv,5.45+radius).rgb;
+        vec3 c = base + .16*clamp(base-near,-.09,.09);
         c += vec3(.42,.29,.09)*max(0.,halo.r-.51) + vec3(.3,.19,.04)*max(0.,light.r-.37);
         c += vec3(.019,.022,.045)*(1.-c.r);
-        c += (grain*.037+tooth*.049)*(.55+c);
+        c += (grain*.013+tooth*.018)*(.55+c);
         gl_FragColor = vec4(c,1.);
       }`,
     depthTest: false,

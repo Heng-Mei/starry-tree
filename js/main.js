@@ -57,7 +57,8 @@ async function main() {
   }
   function resize() {
     const w = canvas.clientWidth, h = canvas.clientHeight;
-    renderer.setPixelRatio(Math.min(devicePixelRatio, 2, Math.sqrt(3400000 / (w * h))));
+    const budget = Math.sqrt(3840 * 2160 / (w * h));
+    renderer.setPixelRatio(Math.min(Math.max(2, devicePixelRatio), budget));
     renderer.setSize(w, h, false);
     view = frameCamera(camera, w, h);
     controls.maxDistance = view.distance * 1.52;
