@@ -5,30 +5,13 @@ import { brush, time, varnish } from './paint.js';
 import { currents } from './currents.js';
 import { valley, sky } from './valley.js';
 import { illumination } from './light.js';
-import { flyIn, frameCamera, lens } from './layout.js';
+import { flightDuration, flyIn, frameCamera, lens } from './layout.js';
 import { musicBox } from './music.js';
 
 const canvas = document.querySelector('canvas');
-const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+const motion = matchMedia('(prefers-reduced-motion: reduce)');
 const full = document.querySelector('#full');
 const home = document.querySelector('#home');
-
-async function painting(scene) {
-  const loader = new T.TextureLoader();
-  const skyMaps = Promise.all(['nocturne', 'wind'].map(name => loader.loadAsync(`assets/${name}.webp`)));
-  const sparks = [];
-  const glow = (...args) => sparks.push(args);
-  const strokes = brush(scene);
-  const flow = currents(scene);
-  const objects = solids(scene);
-  valley(scene, strokes.dab, glow, objects.box);
-  const star = tree(scene, strokes.dab, glow, objects, flow.stream);
-  strokes.finish();
-  objects.finish();
-  sky(scene, await skyMaps, flow.stream);
-  flow.finish();
-  return { star, light: illumination(scene, sparks) };
-}
 
 async function main() {
   const renderer = new T.WebGLRenderer({ canvas });
@@ -42,13 +25,27 @@ async function main() {
   controls.cursor.set(0, 4.35, 0);
   controls.maxTargetRadius = 4.05;
 
-  const theme = { A: 'vortex', B: 'aurora', C: 'moon' }[document.documentElement.dataset.edition];
-  const edition = theme ? await import('../studies/scene.js') : { painting, frameCamera, flyIn };
-  T.MathUtils.seededRandom(2412);
-  const { star, light, reflect } = await edition.painting(scene, theme);
+  const loader = new T.TextureLoader();
+  const skyMaps = Promise.all(['nocturne', 'wind'].map(name => loader.loadAsync(`assets/${name}.webp`)));
+  const sparks = [];
+  const glow = (...args) => sparks.push(args);
+  const strokes = brush(scene);
+  const flow = currents(scene);
+  const objects = solids(scene);
+  // Each layer has its own seed so changing the terrain cannot move the ornaments.
+  const reflect = valley(scene, strokes.dab);
+  T.MathUtils.seededRandom(4007367453);
+  const star = tree(scene, strokes.dab, glow, objects, flow.stream);
+  strokes.finish();
+  flow.finish();
+  objects.finish();
+  const light = illumination(scene, sparks);
+  T.MathUtils.seededRandom(1905212279);
+  sky(scene, await skyMaps);
   const render = varnish(renderer, scene, camera);
 
-  let view, dirty = true, start = 0, flying = !reduced.matches;
+  let reduced = motion.matches;
+  let view, dirty = true, start = 0, flying = !reduced;
   let replaying = false;
   function reset(fly = false) {
     controls.enableDamping = false;
@@ -57,7 +54,7 @@ async function main() {
     controls.target.set(0, view.center, 0);
     camera.position.copy(view.position);
     controls.update();
-    controls.enableDamping = !reduced.matches;
+    controls.enableDamping = !reduced;
     flying = fly;
     document.body.classList.remove('exploring');
   }
@@ -66,7 +63,7 @@ async function main() {
     const budget = Math.sqrt(3840 * 2160 / (w * h));
     renderer.setPixelRatio(Math.min(Math.max(2, devicePixelRatio), budget));
     renderer.setSize(w, h, false);
-    view = edition.frameCamera(camera, w, h, theme);
+    view = frameCamera(camera, w, h);
     controls.maxDistance = view.distance * 1.52;
     if (!document.body.classList.contains('exploring')) reset(flying);
     dirty = true;
@@ -90,7 +87,8 @@ async function main() {
     dirty = true;
     document.body.classList.add('exploring');
   });
-  reduced.onchange = () => {
+  motion.onchange = event => {
+    reduced = event.matches;
     replaying = false;
     dirty = true;
     start = performance.now() - 9400;
@@ -117,15 +115,15 @@ async function main() {
   musicBox(document.querySelector('#music'));
 
   function frame(now) {
-    if (reduced.matches && !replaying && !dirty) return;
+    if (reduced && !replaying && !dirty) return;
     if (!start) start = now;
-    const t = reduced.matches && !replaying ? 9.4 : Math.max(0, (now - start) / 1000);
+    const t = reduced && !replaying ? 9.4 : Math.max(0, (now - start) / 1000);
     if (t >= 9.4) replaying = false;
     time.value = t;
     document.body.classList.toggle('opening', t < 5.72);
     if (flying) {
-      edition.flyIn(camera, controls.target, view, t);
-      if (t >= 5.85) flying = false;
+      flyIn(camera, controls.target, view, t);
+      if (t >= flightDuration) flying = false;
     } else {
       const clearance = (controls.target.y - .22) / controls.getDistance();
       controls.maxPolarAngle = Math.PI / 2 + Math.asin(Math.min(.92, clearance));
@@ -134,15 +132,19 @@ async function main() {
     lens(camera, controls.getDistance() / view.distance);
     star.scale.setScalar(T.MathUtils.smoothstep(t, 4.94, 5.32));
     light();
-    reflect?.(renderer, camera);
+    reflect(renderer, camera);
     render();
     dirty = false;
   }
+  // The first animation timestamp can predate shader compilation by more than the entire fall.
+  frame(0);
+  await new Promise(requestAnimationFrame);
+  document.querySelector('#loading').remove();
   renderer.setAnimationLoop(frame);
 }
 
 if (canvas.getContext('webgl2')) {
-  main();
+  await main();
 } else {
-  document.body.textContent = '请使用支持 WebGL2 的浏览器打开星夜圣诞。';
+  document.querySelector('#loading').textContent = '请使用支持 WebGL2 的浏览器打开星夜圣诞。';
 }

@@ -33,29 +33,22 @@ export const impasto = `
   }
 `;
 
-const spiral = `
-  float turn = travel*(3.8+.72*seed);
-  mat2 spin = mat2(cos(turn),-sin(turn),sin(turn),cos(turn));
-  p.xz = spin*(point.xz+normalize(point.xz)*travel*(3.6+seed));
-  p.y += travel*(.36+.98*sin(3.*turn+point.y));
-  stroke.xz = spin*stroke.xz;
-  color = mix(tint,tint.r > .6 ? vec3(1.,.76,.31) : vec3(.21,.58,.78),travel);
-`;
-
-export function brush(scene, flight = spiral, wake) {
-  const strokes = [];
-  function dab(p, along, across, color, arrival = 0, rim = false) {
-    strokes.push(...p, ...along, ...across, ...color, arrival, random(), rim);
+export function brush(scene) {
+  const strokes = [], leaves = [];
+  function dab(p, along, across, color, arrival = 0, kind) {
+    const data = kind === 'leaf' ? leaves : strokes;
+    data.push(...p, ...along, ...across, ...color, arrival, random(), kind === 'rim');
   }
-  function finish() {
+  function layer(data, foliage) {
     const g = new T.InstancedBufferGeometry().copy(new T.PlaneGeometry(2, 2));
-    const buffer = new T.InstancedInterleavedBuffer(new Float32Array(strokes), 15);
+    const buffer = new T.InstancedInterleavedBuffer(new Float32Array(data), 15);
     for (const [i, name] of ['point', 'along', 'across', 'tint', 'timing'].entries()) {
       g.setAttribute(name, new T.InterleavedBufferAttribute(buffer, 3, 3 * i));
     }
     g.instanceCount = buffer.count;
     const material = new T.ShaderMaterial({
-      uniforms: { time }, side: T.DoubleSide,
+      uniforms: { time }, side: T.DoubleSide, transparent: foliage, forceSinglePass: true,
+      defines: { FOLIAGE: foliage },
       vertexShader: `
         ${atmosphere}
         attribute vec3 point, along, across, tint, timing;
@@ -77,29 +70,48 @@ export function brush(scene, flight = spiral, wake) {
           vec3 stroke = along*q.x + across*q.y;
           vec3 color = tint;
           if (travel > 0.) {
-            ${flight}
+            float a = travel*(1.22+.56*seed);
+            mat2 turn = mat2(cos(a),-sin(a),sin(a),cos(a));
+            p.xz = turn*point.xz*(1.-.63*travel);
+            p.y += travel*(3.6+seed);
+            stroke = mix(stroke,vec3(0.,q.x*.73,q.y*.045),travel);
+            color = mix(color,mix(vec3(.08,.98,.79),vec3(.59,.52,1.),seed),travel);
           }
           p += scale*stroke;
           pen = vec3(q,seed*59.);
           paint = air(color,p);
-          ${wake ? `
-            if (timing.x == 0.) {
-              float age = time-(${wake});
-              paint *= .34+.66*smoothstep(-.18,.35,age);
-              paint += vec3(.22,.15,.075)*exp(-abs(age)*8.);
-            }` : 'paint *= mix(.085,1.,smoothstep(.42,2.32,time));'}
+          if (timing.x == 0.) paint *= mix(.085,1.,smoothstep(.42,2.32,time));
           gl_Position = projectionMatrix*viewMatrix*vec4(p,1.);
         }`,
       fragmentShader: `
         ${impasto}
         varying vec3 paint, pen;
         void main() {
-          gl_FragColor = vec4(paint*bristles(pen),1.);
+          #ifdef FOLIAGE
+            float x = pen.x, y = pen.y-.12*sin(2.*x+pen.z);
+            float fiber = 1.-smoothstep(.075,.24,fwidth(y));
+            float hair = sin(y*17.+pen.z+x*2.)*fiber;
+            float tip = max(0.,x);
+            float width = .86*(1.-tip)*(1.+.32*tip)-.51*min(x,0.)*min(x,0.);
+            float edge = width*(1.+.07*hair)-abs(y);
+            float feather = .19+.68*fwidth(edge);
+            float alpha = smoothstep(-.09,feather,edge);
+            alpha *= smoothstep(-1.,-.78,x)*(1.-smoothstep(.48,1.,x));
+            if (alpha < .04) discard;
+            gl_FragColor = vec4(paint*(1.+.09*hair+.14*x-.09*y),alpha);
+          #else
+            gl_FragColor = vec4(paint*bristles(pen),1.);
+          #endif
         }`,
     });
-    const layer = new T.Mesh(g, material);
-    layer.frustumCulled = false;
-    scene.add(layer);
+    const mesh = new T.Mesh(g, material);
+    if (foliage) mesh.renderOrder = -.5;
+    mesh.frustumCulled = false;
+    scene.add(mesh);
+  }
+  function finish() {
+    layer(strokes, false);
+    layer(leaves, true);
   }
   return { dab, finish };
 }

@@ -19,6 +19,31 @@ body {
   --top: max(var(--edge), env(safe-area-inset-top));
   --bottom: max(var(--edge), env(safe-area-inset-bottom));
 }
+#loading {
+  position: fixed;
+  inset: 0;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 16px;
+  background: radial-gradient(ellipse, #07183699, #04102bd9 72%), #06132d url("assets/dusk.webp") center / cover;
+  font: 15px/1.6 "Songti SC", "Noto Serif CJK SC", serif;
+  text-shadow: 0 1px 6px #021333;
+}
+#loading ~ * { visibility: hidden; }
+#loading span { letter-spacing: .32em; padding-left: .32em; }
+#loading a { color: #c1e4fa; text-underline-offset: .35em; }
+#loading svg {
+  width: clamp(132px, 20vmin, 192px);
+  stroke: none;
+  background: radial-gradient(closest-side, #f1be5a4a, #2e7ab641 55%, transparent);
+  filter: drop-shadow(0 0 6px #f6ce7554);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .orbit { transform-origin: center; animation: orbit 3.6s linear infinite; }
+  @keyframes orbit { to { transform: rotate(1turn); } }
+}
 canvas, body::after {
   position: fixed;
   inset: 0;
@@ -35,19 +60,6 @@ body::after {
 body::before, body::after, header, footer { pointer-events: none; }
 body::before, header, footer, nav { position: fixed; z-index: 1; }
 body::before, header, footer { transition: opacity .65s; }
-.compare { display: none; }
-[data-edition] body:not(.exploring, .opening) .compare {
-  display: block;
-  position: fixed;
-  z-index: 1;
-  top: var(--top);
-  left: max(var(--edge), env(safe-area-inset-left));
-  color: #ffedbb;
-  text-decoration: none;
-  font: 14px/44px "Songti SC", serif;
-  text-shadow: 0 1px 5px #031537, 0 0 12px #031537;
-}
-.compare:hover { text-decoration: underline; }
 body::before, :is(.opening, .exploring) :is(header, footer) { opacity: 0; }
 .exploring:not(.opening)::before { opacity: 1; }
 header {
@@ -159,7 +171,6 @@ body::before {
   .mouse { display: none; }
 }
 @media (max-aspect-ratio: 11/10) {
-  [data-edition] body:not(.exploring, .opening) .compare { top: max(8px, env(safe-area-inset-top)); }
   nav { gap: 6px; top: max(10px, env(safe-area-inset-top)); right: 12px; }
   button { width: 40px; height: 40px; }
   header {

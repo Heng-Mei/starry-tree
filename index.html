@@ -5,28 +5,41 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#071731" />
     <title>星夜圣诞 · 了凡</title>
-    <base href="./" />
-    <link rel="stylesheet" blocking="render" />
-    <script>
-      const version = location.pathname.match(/\/([ABC])\/(?:index\.html)?$/);
-      if (version) {
-        document.querySelector('base').href = '../';
-        document.documentElement.dataset.edition = version[1];
-      }
-      // The preload scanner resolves static URLs before the base changes.
-      document.querySelector('link[rel=stylesheet]').href = 'style.css';
-    </script>
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%23ffcc48' d='M16 0 20 11 32 12 23 20 26 32 16 25 6 32 9 20 0 12 12 11Z'/%3E%3C/svg%3E" />
+    <link rel="stylesheet" href="style.css" />
+    <link rel="preload" as="image" href="assets/nocturne.webp" crossorigin />
     <script type="importmap">{ "imports": { "three": "./vendor/three.module.js", "three/addons/": "./vendor/addons/" } }</script>
   </head>
   <body class="opening">
+    <div id="loading" role="status">
+      <svg viewBox="0 0 144 144" aria-hidden="true">
+        <defs>
+          <radialGradient id="gold">
+            <stop stop-color="#fffdea"/><stop offset=".55" stop-color="#ffe69d"/><stop offset="1" stop-color="#e8a84d"/>
+          </radialGradient>
+        </defs>
+        <g fill="#bbdef8">
+          <circle cx="17" cy="45" r="1.3"/><circle cx="115" cy="118" r="1.2"/>
+          <circle cx="124" cy="33" r="1.8"/><circle cx="33" cy="121" r="1.8"/>
+        </g>
+        <g class="orbit">
+          <path stroke="#5689bd" d="M24 70a48 48 0 1 1 12 34M20 88a55 55 0 0 1 40-70m32 104a52 52 0 0 0 33-53"/>
+          <path fill="#80c4df" d="M30 84Q18 47 58 30Q23 50 30 84M106 43Q135 86 87 114Q129 86 106 43"/>
+          <path fill="#eabd6d" d="M39 108Q90 139 116 85Q96 143 39 108M72 23Q47 22 28 47Q46 18 72 23"/>
+          <path stroke="#fff3be" d="M115 95Q97 128 57 118M35 38Q51 19 73 21"/>
+          <path fill="#fff3be" d="m37 99 2 7 7 2-7 2-2 7-2-7-7-2 7-2Z"/>
+        </g>
+        <path fill="url(#gold)" d="m72 41 5 20 15-9-9 15 20 5-20 5 9 15-15-9-5 20-5-20-15 9 9-15-20-5 20-5-9-15 15 9Z"/>
+      </svg>
+      <span>正在点亮星夜</span>
+      <a href="" hidden>重新加载</a>
+    </div>
     <canvas tabindex="0" aria-label="星夜中的圣诞树，方向键旋转，Shift 加方向键平移，加减键缩放，Home 复位"></canvas>
-    <a class="compare" href="studies/">‹　三版对比</a>
     <header>
       <h1 lang="en">Merry <br />Christmas</h1>
       <div>
         <p>圣诞快乐</p>
-        <img class="signature" loading="lazy" src="assets/liaofan.webp" width="850" height="420" alt="了凡" />
+        <img class="signature" src="assets/liaofan.webp" width="850" height="420" alt="了凡" />
       </div>
     </header>
     <nav aria-label="场景控制">
@@ -48,6 +61,14 @@
       <span><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="6.5"/><path d="m15 15 5 5M7 10h6m-3-3v6"/></svg><span class="mouse">滚轮缩放</span><span class="touch">双指缩放</span></span>
       <span><svg viewBox="0 0 24 24"><path d="M12 3v18M3 12h18M9 6l3-3 3 3m3 3 3 3-3 3m-3 3-3 3-3-3m-3-3-3-3 3-3"/></svg><span class="mouse">右键平移</span><span class="touch">双指平移</span></span>
     </footer>
-    <script type="module">import './js/main.js';</script>
+    <script type="module">
+      try {
+        await import('./js/main.js');
+      } catch (error) {
+        console.error(error);
+        document.querySelector('#loading span').textContent = '星夜加载失败';
+        document.querySelector('#loading a').hidden = false;
+      }
+    </script>
   </body>
 </html>
