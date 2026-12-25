@@ -6,13 +6,53 @@ const { sin, cos, hypot } = Math;
 const { smoothstep } = T.MathUtils;
 
 function elevation(x, z) {
-  const d = hypot(x, z);
-  const bank = d - iceRadius;
-  const hills = .52 * sin(x * .42) + .36 * cos(z * .68) + .3 * sin((x + z) * .9);
-  const ridge = Math.abs(3 * sin(z * .27 + x * .21) + 2 * sin(x * .54) + sin(z * .83));
-  return smoothstep(bank, 1.4, 9) * (hills + .028 * d)
+  const bank = hypot(x, z) - iceRadius;
+  const hills = .46 * sin(x * .45 + z * .28) + .35 * cos(z * .65) + .18 * sin(.95 * x);
+  return smoothstep(bank, 1.4, 5) * (.67 + hills)
     + .28 * smoothstep(bank, 1.4, 2.9) * (1 - smoothstep(bank, 2.9, 7))
-    + smoothstep(bank, 1.4, 25.4) * (2.6 + .57 * ridge + 1.65 * sin(z * .19) + hills * 1.4);
+    + smoothstep(bank, 1.4, 13.4) * (2.5 + 1.6 * hills);
+}
+
+function icePeaks() {
+  T.MathUtils.seededRandom(2412);
+  const slices = 1536, steps = 17, stride = steps + 1;
+  const points = [], colors = [], faces = [];
+  const shadow = pigment(0x101742), snow = pigment(0xa3d9ff), haze = pigment(0x67488a);
+  const sun = new T.Vector3(-.86, .5, 0);
+  const up = new T.Vector3(), across = new T.Vector3(), color = new T.Color();
+  for (const far of [1, 0]) {
+    const start = points.length;
+    for (let i = 0; i < slices; i++) {
+      const a = i * tau / slices;
+      const ridge = 1 - Math.abs(sin(a * 6 + 1.3 * far + 1.06 * sin(a * 11)));
+      const crags = 1.21 * sin(a * 32) + .94 * sin(a * 59) + .48 * sin(a * 154);
+      const height = 4 + 3 * far + 8 * ridge + crags + random() * .66;
+      for (let j = 0; j <= steps; j++) {
+        const t = j / steps;
+        const b = a + .006 * sin(39 * a + t * 5);
+        const rock = 2.8 * sin(29 * b + t) + sin(83 * b - 2 * t) + .53 * sin(173 * b + t);
+        const r = 40 + far * 17 + t * 16 + rock + random() * .65;
+        const angle = a + (1 - t) * (.111 * sin(4 * a) + .007 * random());
+        const k = points.length, next = start + ((i + 1) % slices) * stride + j;
+        points.push(radial(angle, t * (height + 2) - 2, r));
+        if (j < steps) faces.push(k, k + 1, next, next, k + 1, next + 1);
+      }
+    }
+    for (let i = start; i < points.length; i++) {
+      const next = start + (i - start + stride) % (slices * stride);
+      const base = i % stride === steps ? i - 1 : i;
+      up.subVectors(points[base + 1], points[base]);
+      across.subVectors(points[next], points[i]);
+      const light = up.cross(across).normalize().dot(sun);
+      const cap = smoothstep(points[i].y + 1.25 * random(), 4 + far * 3, 10 + far * 3);
+      color.copy(shadow).lerp(snow, (.14 + cap * .86) * (.1 + .77 * smoothstep(light, .12, .68)));
+      colors.push(...color.lerp(haze, .29 * far + .32 * (1 - cap)));
+    }
+  }
+  const geometry = new T.BufferGeometry().setFromPoints(points);
+  geometry.setAttribute('color', new T.Float32BufferAttribute(colors, 3));
+  geometry.setIndex(faces);
+  return new T.Mesh(geometry, new T.MeshBasicMaterial({ vertexColors: true, side: T.DoubleSide }));
 }
 
 export function sky(scene, [painting, wind]) {
@@ -118,6 +158,8 @@ export function sky(scene, [painting, wind]) {
 }
 
 export function valley(scene, dab) {
+  const peaks = icePeaks();
+  scene.add(peaks);
   const pines = forest();
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = 2048;
@@ -205,7 +247,6 @@ export function valley(scene, dab) {
         vec3 pigment = texture2D(surface,.5+vec2(p.x,-p.z)/64.).rgb;
         float sun = clamp(dot(n,vec3(.65,.86,.4)),0.,1.);
         vec3 slope = mix(vec3(.025,.07,.18),vec3(.20,.38,.6),sun);
-        slope += vec3(.22,.29,.32)*smoothstep(6.,11.,p.y)*sun;
         slope += texture2D(surface,p.xz*.055).rgb*.18-.09;
         vec3 snow = mix(pigment*(.52+.49*sun),slope,smoothstep(17.,43.,d));
         float bank = d - ${iceRadius};
@@ -239,6 +280,7 @@ export function valley(scene, dab) {
 
   const mirror = new T.PerspectiveCamera(), look = new T.Vector3();
   return (renderer, camera) => {
+    peaks.material.color.setScalar(.13 + .87 * smoothstep(time.value, .05, 2.1));
     reflection.setSize(Math.ceil(renderer.domElement.width / 2), Math.ceil(renderer.domElement.height / 2));
     mirror.copy(camera);
     mirror.position.y *= -1;
