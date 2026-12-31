@@ -23,6 +23,20 @@ npm test                      # 取景、铺色顺序、林地布局、光照和
 
 使用支持 WebGL2 的浏览器打开 [本地预览](http://localhost:8123/)，无需构建。
 
+## 导出图片和视频
+
+安装 [uv](https://docs.astral.sh/uv/) 后，在仓库根目录运行以下命令。导出视频还需安装带 `libx264` 的 FFmpeg。
+
+```sh
+uvx --from playwright==1.61.0 playwright install --only-shell chromium  # 只需一次
+uv run --no-project tools/export.py           # exports/starry-tree.png
+uv run --no-project tools/export.py --video   # exports/starry-tree.mp4
+```
+
+两份文件都是 3840 × 2160，保留中英文贺词和「了凡」落款，隐藏按钮和操作提示。PNG 固定在开场完成的一帧。无声 MP4 以 60 帧/秒记录 4.6 秒作画过程，再播放 5 秒飘雪和流光。
+
+脚本直接读取仓库里的页面、字体和素材，无需启动预览服务。每条命令只更新对应的文件。`exports/` 仅保存在本地。
+
 ## 光照与笔触
 
 主树的枝叶、积雪和树干用封闭网格塑形。每簇叶子先铺一笔暗色，再叠一笔中轴和两到三对向外分开的短笔。`js/pigment.js` 用 11 个横截面描述落笔处的积料、两侧凸起的卷边和收笔处的薄尾。`js/paint.js` 用笔刷高度改变轮廓，再根据刷痕的两向坡度计算高光。镜头拉远时，额外的顶点逐渐并入远景网格。近景、远景和倒影每笔分别绘制 264、60 和 30 个三角形。
