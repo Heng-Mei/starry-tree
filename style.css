@@ -27,23 +27,14 @@ body {
   place-items: center;
   align-content: center;
   gap: 16px;
-  background: radial-gradient(ellipse, #07183699, #04102bd9 72%), #06132d url("assets/dusk.webp") center / cover;
+  color: #594535;
+  background: repeating-linear-gradient(90deg, #73563815 0 1px, transparent 1px 3px),
+    repeating-linear-gradient(#fffbe71c 0 1px, transparent 1px 3px), radial-gradient(ellipse, #af9475, #998367);
   font: 15px/1.6 "Songti SC", "Noto Serif CJK SC", serif;
-  text-shadow: 0 1px 6px #021333;
 }
 #loading ~ * { visibility: hidden; }
 #loading span { letter-spacing: .32em; padding-left: .32em; }
-#loading a { color: #c1e4fa; text-underline-offset: .35em; }
-#loading svg {
-  width: clamp(132px, 20vmin, 192px);
-  stroke: none;
-  background: radial-gradient(closest-side, #f1be5a4a, #2e7ab641 55%, transparent);
-  filter: drop-shadow(0 0 6px #f6ce7554);
-}
-@media (prefers-reduced-motion: no-preference) {
-  .orbit { transform-origin: center; animation: orbit 3.6s linear infinite; }
-  @keyframes orbit { to { transform: rotate(1turn); } }
-}
+#loading a { color: inherit; text-underline-offset: .35em; }
 canvas, body::after {
   position: fixed;
   inset: 0;
@@ -57,10 +48,11 @@ body::after {
   content: "";
   background: radial-gradient(ellipse, transparent 52%, #02081e54), linear-gradient(transparent 83%, #031027a6);
 }
+.opening::after { opacity: var(--shade, 0); }
 body::before, body::after, header, footer { pointer-events: none; }
 body::before, header, footer, nav { position: fixed; z-index: 1; }
 body::before, header, footer { transition: opacity .65s; }
-body::before, :is(.opening, .exploring) :is(header, footer) { opacity: 0; }
+body::before, .opening footer, .exploring :is(header, footer) { opacity: 0; }
 .exploring:not(.opening)::before { opacity: 1; }
 header {
   top: 27%;
@@ -84,6 +76,28 @@ h1 {
   transform: rotate(-6deg);
   white-space: nowrap;
 }
+.opening header::before { opacity: clamp(0, var(--pen) * 4, 1); }
+h1 span {
+  display: inline-block;
+  padding: .32em;
+  margin: -.32em;
+}
+.opening :is(h1 span, header p) {
+  --x: calc((var(--pen) - var(--delay, 0)) * 390%);
+  mask-image: linear-gradient(101deg, #000 calc(var(--x) - 8%), transparent var(--x));
+}
+.opening h1 span:last-child { --delay: .19; }
+.opening header p { --delay: .4; }
+.opening .signature image { mask: url(#signed); }
+.opening .signature path {
+  stroke-dasharray: 1;
+  stroke-linecap: butt;
+  stroke-dashoffset: clamp(0, 1 - (var(--pen) - var(--at)) * 7.9, 1);
+}
+.signature path:nth-child(1) { --at: .57; }
+.signature path:nth-child(2) { --at: .71; }
+.signature path:nth-child(3) { --at: .85; }
+.opening .signature rect { opacity: clamp(0, (var(--pen) - .92) * 14, 1); }
 header div, header p {
   display: flex;
   align-items: center;
@@ -124,6 +138,9 @@ button {
   transition: background .2s;
 }
 button:focus-visible { outline: 2px solid; outline-offset: 3px; }
+#home span, .opening :is(#replay, #full, #home svg) { display: none; }
+.opening #home { width: auto; padding: 0 1.2em; border-radius: 40px; }
+.opening #home span { display: block; letter-spacing: .14em; font: 14px "Songti SC", serif; }
 button:active, button[aria-pressed="true"] { background: #ffe297; color: #142143; }
 @media (hover: hover) {
   button:hover { border-color: currentColor; box-shadow: 0 0 15px #ffdc8566; }

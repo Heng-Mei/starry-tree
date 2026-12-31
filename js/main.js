@@ -1,17 +1,19 @@
 import * as T from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { solids, tree } from './tree.js';
-import { brush, time, varnish } from './paint.js';
+import { brush, oils, time, varnish } from './paint.js';
 import { currents } from './currents.js';
 import { valley, sky } from './valley.js';
 import { illumination } from './light.js';
-import { flightDuration, flyIn, frameCamera, lens } from './layout.js';
+import { frameCamera, lens } from './layout.js';
+import { duration, lettering } from './opening.js';
 import { musicBox } from './music.js';
 
 const canvas = document.querySelector('canvas');
 const motion = matchMedia('(prefers-reduced-motion: reduce)');
 const full = document.querySelector('#full');
 const home = document.querySelector('#home');
+const header = document.querySelector('header');
 
 async function main() {
   const renderer = new T.WebGLRenderer({ canvas });
@@ -26,7 +28,7 @@ async function main() {
   controls.maxTargetRadius = 4.05;
 
   const loader = new T.TextureLoader();
-  const skyMaps = Promise.all(['nocturne', 'wind'].map(name => loader.loadAsync(`assets/${name}.webp`)));
+  const maps = Promise.all(['nocturne', 'wind', 'filbert', 'scumble', 'strokes'].map(name => loader.loadAsync(`assets/${name}.webp`)));
   const sparks = [];
   const glow = (...args) => sparks.push(args);
   const strokes = brush(scene);
@@ -35,19 +37,27 @@ async function main() {
   // Each layer has its own seed so changing the terrain cannot move the ornaments.
   const reflect = valley(scene, strokes.dab);
   T.MathUtils.seededRandom(4007367453);
-  const star = tree(scene, strokes.dab, glow, objects, flow.stream);
-  strokes.finish();
+  const lamps = tree(scene, strokes.dab, glow, objects, flow.stream);
+  strokes.finish(lamps);
   flow.finish();
   objects.finish();
-  const light = illumination(scene, sparks);
+  illumination(scene, sparks);
   T.MathUtils.seededRandom(1905212279);
-  sky(scene, await skyMaps);
+  const [painting, wind, filbert, scumble, marks] = await maps;
+  for (const map of [scumble, marks]) {
+    map.wrapS = map.wrapT = T.RepeatWrapping;
+    map.anisotropy = 8;
+  }
+  oils.strokes.value = marks;
+  oils.scumble.value = scumble;
+  oils.filbert.value = filbert;
+  sky(scene, painting, wind);
   const render = varnish(renderer, scene, camera);
 
   let reduced = motion.matches;
-  let view, dirty = true, start = 0, flying = !reduced;
+  let view, dirty = true, start = 0;
   let replaying = false;
-  function reset(fly = false) {
+  function reset() {
     controls.enableDamping = false;
     controls.maxPolarAngle = Math.PI;
     controls.update();
@@ -55,7 +65,6 @@ async function main() {
     camera.position.copy(view.position);
     controls.update();
     controls.enableDamping = !reduced;
-    flying = fly;
     document.body.classList.remove('exploring');
   }
   function resize() {
@@ -65,33 +74,33 @@ async function main() {
     renderer.setSize(w, h, false);
     view = frameCamera(camera, w, h);
     controls.maxDistance = view.distance * 1.52;
-    if (!document.body.classList.contains('exploring')) reset(flying);
+    if (!document.body.classList.contains('exploring')) reset();
     dirty = true;
   }
   resize();
   new ResizeObserver(resize).observe(canvas);
-  home.onclick = () => {
+  function skip() {
     replaying = false;
-    if (time.value < 8.5) start = performance.now() - 9400;
-    document.body.classList.remove('opening');
+    if (time.value < duration || !start) start = performance.now() - duration * 1000;
     dirty = true;
+  }
+  home.onclick = () => {
+    skip();
     reset();
   };
   document.querySelector('#replay').onclick = () => {
-    reset(true);
+    reset();
     replaying = dirty = true;
     start = 0;
   };
+  controls.addEventListener('start', skip);
   controls.addEventListener('change', () => {
-    flying = false;
     dirty = true;
     document.body.classList.add('exploring');
   });
   motion.onchange = event => {
     reduced = event.matches;
-    replaying = false;
-    dirty = true;
-    start = performance.now() - 9400;
+    skip();
     reset();
   };
   canvas.addEventListener('keydown', event => {
@@ -105,6 +114,7 @@ async function main() {
     } else if (event.key === '+' || event.key === '=') controls.dollyIn(.9);
     else if (event.key === '-') controls.dollyOut(.9);
     else return;
+    skip();
     event.preventDefault();
   });
   if (!document.fullscreenEnabled) full.remove();
@@ -117,26 +127,27 @@ async function main() {
   function frame(now) {
     if (reduced && !replaying && !dirty) return;
     if (!start) start = now;
-    const t = reduced && !replaying ? 9.4 : Math.max(0, (now - start) / 1000);
-    if (t >= 9.4) replaying = false;
+    const t = reduced && !replaying ? duration : Math.max(0, (now - start) / 1000);
+    if (t >= duration) replaying = false;
     time.value = t;
-    document.body.classList.toggle('opening', t < 5.72);
-    if (flying) {
-      flyIn(camera, controls.target, view, t);
-      if (t >= flightDuration) flying = false;
-    } else {
-      const clearance = (controls.target.y - .22) / controls.getDistance();
-      controls.maxPolarAngle = Math.PI / 2 + Math.asin(Math.min(.92, clearance));
-      controls.update();
+    const opening = t < duration;
+    if (opening !== document.body.classList.contains('opening')) {
+      document.body.classList.toggle('opening', opening);
+      home.title = home.ariaLabel = opening ? '跳过开场' : '重置视角';
     }
+    if (opening) {
+      document.body.style.setProperty('--shade', Math.min(1, t));
+      header.style.setProperty('--pen', Math.max(0, (t - lettering) / (duration - lettering)));
+    }
+    const clearance = (controls.target.y - .22) / controls.getDistance();
+    controls.maxPolarAngle = Math.PI / 2 + Math.asin(Math.min(.92, clearance));
+    controls.update();
     lens(camera, controls.getDistance() / view.distance);
-    star.scale.setScalar(T.MathUtils.smoothstep(t, 4.94, 5.32));
-    light();
     reflect(renderer, camera);
     render();
     dirty = false;
   }
-  // The first animation timestamp can predate shader compilation by more than the entire fall.
+  // Compile the shaders before starting the first stroke.
   frame(0);
   await new Promise(requestAnimationFrame);
   document.querySelector('#loading').remove();

@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { PerspectiveCamera, Vector3 } from '../vendor/three.module.js';
-import { flightDuration, flyIn, forest, frameCamera, iceRadius, impactTime, lens } from '../js/layout.js';
+import { cottages, forest, frameCamera, iceRadius, lens } from '../js/layout.js';
+import { moon } from '../js/moon.js';
 
 test('the lake leaves a narrow snow bank before the distant, non-overlapping pines', () => {
   const trees = forest();
@@ -9,10 +10,11 @@ test('the lake leaves a narrow snow bank before the distant, non-overlapping pin
   const treeline = Math.min(...trees.map(p => Math.hypot(p.x, p.z) - p.radius));
   assert.ok(treeline > 30);
   assert.ok(iceRadius >= .9 * treeline && iceRadius + 1.4 < treeline);
-  for (let i = 0; i < trees.length; i++) {
-    const a = trees[i];
+  const objects = [...trees, ...cottages];
+  for (let i = 0; i < objects.length; i++) {
+    const a = objects[i];
     for (let j = 0; j < i; j++) {
-      const b = trees[j];
+      const b = objects[j];
       assert.ok(Math.hypot(a.x - b.x, a.z - b.z) >= a.radius + b.radius);
     }
   }
@@ -27,33 +29,14 @@ test('initial framing keeps the star above the fir and gifts clear of the contro
     camera.updateMatrixWorld();
     const star = new Vector3(0, 9.145, 0).project(camera);
     assert.ok(star.y < (w < h ? .57 : .94), `star overlaps greeting or top edge at ${w}×${h}`);
+    const crescent = new Vector3(...moon).multiplyScalar(101).project(camera);
+    assert.ok(crescent.x > star.x + .29 && crescent.x < .82 && crescent.y > .2 && crescent.y < .65,
+      `crescent outside the open sky at ${w}×${h}`);
     // The gifts occupy a ring of radius 3.2, including the corners of the wrapping.
     for (let i = 0; i < 64; i++) {
       const base = new Vector3().setFromCylindricalCoords(3.2, i * Math.PI / 32, 0).project(camera);
       assert.ok(Math.abs(base.x) < 1 && base.y > -.89, `gift outside scene at ${w}×${h}`);
     }
-  }
-});
-
-test('the opening follows the falling star, arcs over the fir and settles on the reset pose', () => {
-  for (const [w, h] of [[390, 844], [360, 900], [1440, 900]]) {
-    const camera = new PerspectiveCamera();
-    const view = frameCamera(camera, w, h);
-    const target = new Vector3(0, view.center, 0);
-    flyIn(camera, target, view, impactTime);
-    lens(camera, camera.position.distanceTo(target) / view.distance);
-    camera.updateMatrixWorld();
-    const impact = new Vector3(0, .04, 0).project(camera);
-    const trunk = new Vector3(0, 1, 0).project(camera);
-    assert.ok(Math.abs(impact.x - trunk.x) < 1e-6 && impact.y > -.8 && impact.y < -.25);
-    flyIn(camera, target, view, 1.18);
-    assert.ok(camera.position.y > 1.5 && camera.position.y < 2);
-    assert.ok(camera.position.y < target.y);
-    flyIn(camera, target, view, 3.27);
-    assert.ok(camera.position.y > 9.145 && camera.position.x < 0);
-    flyIn(camera, target, view, flightDuration);
-    assert.ok(camera.position.distanceTo(view.position) < 1e-6);
-    assert.equal(target.y, view.center);
   }
 });
 
